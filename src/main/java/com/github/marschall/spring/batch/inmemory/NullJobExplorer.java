@@ -145,4 +145,16 @@ public final class NullJobExplorer implements JobExplorer {
     return List.of();
   }
 
+  @Override
+  public long countJobInstances(String jobName) {
+    return 0L;
+  }
+
+  @Override
+  public long countStepExecutions(JobInstance jobInstance, String stepName) {
+    return 0L;
+  }
+  
+  
+
 }

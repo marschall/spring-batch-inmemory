@@ -2,6 +2,7 @@ package com.github.marschall.spring.batch.inmemory;
 
 import java.lang.invoke.MethodHandles;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -67,16 +68,7 @@ public final class NullJobRepository implements JobRepository {
 
   @Override
   public StepExecution createStepExecution(String stepName, JobExecution jobExecution) {
-
-    Objects.requireNonNull(stepName, "stepName");
-    Objects.requireNonNull(jobExecution, "jobExecution");
-
-    var stepExecution = new StepExecution(STEP_EXECUTION_ID.incrementAndGet(), stepName, jobExecution);
-    stepExecution.incrementVersion();
-    stepExecution.setLastUpdated(LocalDateTime.now());
-    jobExecution.addStepExecution(stepExecution);
-
-    return stepExecution;
+    return createStepExecution(stepName, jobExecution, new ExecutionContext());
   }
 
   @Override
@@ -175,7 +167,7 @@ public final class NullJobRepository implements JobRepository {
   private static void validateStepExecution(StepExecution stepExecution) {
     Objects.requireNonNull(stepExecution, "StepExecution cannot be null.");
     Objects.requireNonNull(stepExecution.getStepName(), "StepExecution's step name cannot be null.");
-    Objects.requireNonNull(stepExecution.getJobExecutionId(), "StepExecution must belong to persisted JobExecution");
+    Objects.requireNonNull(stepExecution.getId(), "StepExecution must belong to persisted JobExecution");
   }
 
   /**
@@ -252,6 +244,42 @@ public final class NullJobRepository implements JobRepository {
   @Override
   public @Nullable StepExecution getStepExecution(long stepExecutionId) {
     return null;
+  }
+
+  @Override
+  public long countJobInstances(String jobName) {
+    return 0L;
+  }
+
+  @Override
+  public long countStepExecutions(JobInstance jobInstance, String stepName) {
+    return 0L;
+  }
+
+  @Override
+  public long countRunningStepExecutions(Collection<Long> stepExecutionIds) {
+    return 0L;
+  }
+
+  @Override
+  public JobExecution createJobExecution(String jobName, JobParameters jobParameters) {
+    JobInstance jobInstance = createJobInstance(jobName, jobParameters);
+    return createJobExecution(jobInstance, jobParameters, new ExecutionContext());
+  }
+
+  @Override
+  public StepExecution createStepExecution(String stepName, JobExecution jobExecution,
+      ExecutionContext stepExecutionContext) {
+    Objects.requireNonNull(stepName, "stepName");
+    Objects.requireNonNull(jobExecution, "jobExecution");
+
+    var stepExecution = new StepExecution(STEP_EXECUTION_ID.incrementAndGet(), stepName, jobExecution);
+    stepExecution.setExecutionContext(stepExecutionContext);
+    stepExecution.incrementVersion();
+    stepExecution.setLastUpdated(LocalDateTime.now());
+    jobExecution.addStepExecution(stepExecution);
+
+    return stepExecution;
   }
 
 }

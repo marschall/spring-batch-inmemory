@@ -2,6 +2,7 @@ package com.github.marschall.spring.batch.inmemory;
 
 import java.lang.invoke.MethodHandles;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -236,5 +237,36 @@ public final class InMemoryJobRepository implements JobRepository {
     // TODO hydration?
     return this.storage.getStepExecution(stepExecutionId);
   }
+
+  @Override
+  public long countJobInstances(String jobName) {
+    return this.storage.countJobInstances(jobName);
+  }
+
+  @Override
+  public long countStepExecutions(JobInstance jobInstance, String stepName) {
+    return this.storage.countStepExecutions(jobInstance, stepName);
+  }
+
+  @Override
+  public long countRunningStepExecutions(Collection<Long> stepExecutionIds) {
+    // TODO Auto-generated method stub
+    return this.storage.countRunningStepExecutions(stepExecutionIds);
+  }
+
+  @Override
+  public JobExecution createJobExecution(String jobName, JobParameters jobParameters) {
+    // TODO Auto-generated method stub
+    return JobRepository.super.createJobExecution(jobName, jobParameters);
+  }
+
+  @Override
+  public StepExecution createStepExecution(String stepName, JobExecution jobExecution,
+      ExecutionContext stepExecutionContext) {
+    // TODO Auto-generated method stub
+    return JobRepository.super.createStepExecution(stepName, jobExecution, stepExecutionContext);
+  }
+  
+  
 
 }

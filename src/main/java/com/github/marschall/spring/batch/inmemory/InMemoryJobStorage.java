@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.toMap;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -529,7 +530,7 @@ public final class InMemoryJobStorage {
       }
       return jobInstances.stream()
                          .map(JobInstanceAndParameters::jobInstance)
-                         .sorted(Comparator.comparingLong(JobInstance::getInstanceId))
+                         .sorted(Comparator.comparingLong(JobInstance::getId))
                          .skip(start)
                          .limit(count)
                          .collect(toList());
@@ -556,7 +557,7 @@ public final class InMemoryJobStorage {
     }
 
     return jobInstancesUnstorted.stream()
-                                .sorted(Comparator.comparingLong(JobInstance::getInstanceId))
+                                .sorted(Comparator.comparingLong(JobInstance::getId))
                                 .skip(start)
                                 .limit(count)
                                 .toList();
@@ -575,7 +576,7 @@ public final class InMemoryJobStorage {
     }
     
     return jobInstancesUnstorted.stream()
-            .sorted(Comparator.comparingLong(JobInstance::getInstanceId))
+            .sorted(Comparator.comparingLong(JobInstance::getId))
             .toList();
   }
 
@@ -624,6 +625,21 @@ public final class InMemoryJobStorage {
       List<JobInstanceAndParameters> instancesAndParameters = this.jobInstancesByName.get(jobName);
       if(instancesAndParameters == null) {
         throw new NoSuchJobException("No job instances for job name " + jobName + " were found");
+      } else {
+        return instancesAndParameters.size();
+      }
+    } finally {
+      readLock.unlock();
+    }
+  }
+
+  long countJobInstances(String jobName) {
+    Lock readLock = this.instanceLock.readLock();
+    readLock.lock();
+    try {
+      List<JobInstanceAndParameters> instancesAndParameters = this.jobInstancesByName.get(jobName);
+      if(instancesAndParameters == null) {
+        return 0L;
       } else {
         return instancesAndParameters.size();
       }
@@ -713,7 +729,7 @@ public final class InMemoryJobStorage {
     Lock readLock = this.instanceLock.readLock();
     readLock.lock();
     try {
-      StepExecutionStatistics statistics = this.stepExecutionStatistics.get(new StepExecutionKey(jobInstance.getInstanceId(), stepName));
+      StepExecutionStatistics statistics = this.stepExecutionStatistics.get(new StepExecutionKey(jobInstance.getId(), stepName));
       if (statistics == null) {
         return null;
       }
@@ -739,7 +755,7 @@ public final class InMemoryJobStorage {
   }
 
   private void addStepExecutionUnlocked(JobExecution jobExecution, StepExecution stepExecution) {
-    long jobExecutionId = stepExecution.getJobExecutionId();
+    long jobExecutionId = stepExecution.getId();
 
     // TODO no need to look up for every step of the name job
     Map<Long, StepExecution> stepExecutions = this.stepExecutionsByJobExecutionId.get(jobExecutionId);
@@ -771,7 +787,7 @@ public final class InMemoryJobStorage {
   }
 
   void updateStepExecution(StepExecution stepExecution) {
-    long jobExecutionId = stepExecution.getJobExecutionId();
+    long jobExecutionId = stepExecution.getId();
     long stepExecutionId = stepExecution.getId();
     Lock writeLock = this.instanceLock.writeLock();
     writeLock.lock();
@@ -799,7 +815,7 @@ public final class InMemoryJobStorage {
   }
 
   void deleteStepExecution(StepExecution stepExecution) {
-    long jobExecutionId = stepExecution.getJobExecutionId();
+    long jobExecutionId = stepExecution.getId();
     long stepExecutionId = stepExecution.getId();
     Lock writeLock = this.instanceLock.writeLock();
     writeLock.lock();
@@ -847,14 +863,14 @@ public final class InMemoryJobStorage {
     Lock writeLock = this.instanceLock.writeLock();
     writeLock.lock();
     try {
-      JobExecutions jobExecutions = this.jobInstanceToExecutions.get(jobInstance.getInstanceId());
+      JobExecutions jobExecutions = this.jobInstanceToExecutions.get(jobInstance.getId());
       if (jobExecutions != null && !jobExecutions.isEmpty()) {
         // API contract is unclear
         throw new IllegalStateException("found existing job executions");
       }
       // TODO delete stepExecutionStatistics
       // TODO delete tree
-      this.instancesById.remove(jobInstance.getInstanceId());
+      this.instancesById.remove(jobInstance.getId());
       this.jobInstancesByName.remove(jobInstance.getJobName());
     } finally {
       writeLock.unlock();
@@ -874,18 +890,48 @@ public final class InMemoryJobStorage {
     }
   }
 
-  long countStepExecutions(JobInstance jobInstance, String stepName) throws NoSuchStepException {
+  long getStepExecutionCount(JobInstance jobInstance, String stepName) throws NoSuchStepException {
     Lock readLock = this.instanceLock.readLock();
     readLock.lock();
     try {
-      StepExecutionStatistics statistics = this.stepExecutionStatistics.get(new StepExecutionKey(jobInstance.getInstanceId(), stepName));
+      StepExecutionStatistics statistics = this.stepExecutionStatistics.get(new StepExecutionKey(jobInstance.getId(), stepName));
       if (statistics != null) {
         return statistics.getStepExecutionCount();
       } else {
-        // FIXME org.springframework.batch.core.job.SimpleStepHandler.shouldStart(StepExecution, JobExecution, Step) is broken
-        return 0;
-//      throw new NoSuchStepException(stepName);
+        throw new NoSuchStepException(stepName);
       }
+    } finally {
+      readLock.unlock();
+    }
+  }
+
+  long countStepExecutions(JobInstance jobInstance, String stepName) {
+    Lock readLock = this.instanceLock.readLock();
+    readLock.lock();
+    try {
+      StepExecutionStatistics statistics = this.stepExecutionStatistics.get(new StepExecutionKey(jobInstance.getId(), stepName));
+      if (statistics != null) {
+        return statistics.getStepExecutionCount();
+      } else {
+        return 0L;
+      }
+    } finally {
+      readLock.unlock();
+    }
+  }
+
+  long countRunningStepExecutions(Collection<Long> stepExecutionIds) {
+    Lock readLock = this.instanceLock.readLock();
+    readLock.lock();
+    try {
+      long count = 0L;
+      for (Long stepExecutionId : stepExecutionIds) {
+        StepExecution stepExecution = this.stepExecutionsById.get(stepExecutionId);
+        if (stepExecution != null && stepExecution.getStatus().isRunning()) {
+          count += 1L;
+        }
+      }
+      return count;
     } finally {
       readLock.unlock();
     }

@@ -142,6 +142,16 @@ public final class InMemoryJobExplorer implements JobExplorer {
 
   @Override
   public long getStepExecutionCount(JobInstance jobInstance, String stepName) throws NoSuchStepException {
+    return this.storage.getStepExecutionCount(jobInstance, stepName);
+  }
+
+  @Override
+  public long countJobInstances(String jobName) {
+    return this.storage.countJobInstances(jobName);
+  }
+
+  @Override
+  public long countStepExecutions(JobInstance jobInstance, String stepName) {
     return this.storage.countStepExecutions(jobInstance, stepName);
   }
 
