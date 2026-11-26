@@ -4,7 +4,7 @@
 
   <groupId>com.github.marschall</groupId>
   <artifactId>spring-batch-inmemory</artifactId>
-  <version>6.1.0</version>
+  <version>6.1.1-SNAPSHOT</version>
   <inceptionYear>2020</inceptionYear>
   <url>https://github.com/marschall/spring-batch-inmemory</url>
   <name>Spring Batch In-Memory</name>
@@ -45,7 +45,7 @@
     <connection>scm:git:git@github.com:marschall/spring-batch-inmemory.git</connection>
     <developerConnection>scm:git:git@github.com:marschall/spring-batch-inmemory.git</developerConnection>
     <url>${project.url}</url>
-    <tag>6.1.0</tag>
+    <tag>HEAD</tag>
   </scm>
 
   <dependencyManagement>
@@ -356,6 +356,6 @@
     <project.reporting.outputEncoding>utf-8</project.reporting.outputEncoding>
     <project.build.sourceEncoding>utf-8</project.build.sourceEncoding>
     <maven.compiler.release>17</maven.compiler.release>
-    <project.build.outputTimestamp>2026-11-26T16:34:12Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-11-26T16:34:26Z</project.build.outputTimestamp>
   </properties>
 </project>
